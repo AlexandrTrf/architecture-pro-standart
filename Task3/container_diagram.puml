@@ -1,0 +1,48 @@
+@startuml Container_Diagram_MVP_Deposits
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Диаграмма контейнеров C4 - MVP онлайн депозитов
+
+Person(client, "Клиент", "Существующий клиент банка")
+Person(newClient, "Новый клиент", "Новый клиент банка, не имеющий доступа к интернет-банку")
+Person(employee, "Менеджер бэк-офиса", "Работает с депозитами")
+
+System_Ext(cbr, "Банковский регулятор", "Устанавливает ставку рефинансирования")
+System_Ext(smsService, "Сервис SMS рассылок", "Отправка СМС")
+
+System_Boundary(bank, "Банк Стандарт") {
+    
+    Container(website, "Сайт банка", "PHP, React.js", "Прием заявок от новых клиентов, предоставление данных об условиях депозитов")
+    Container(ibank, "Интернет-банк", "ASP.NET MVC 4.5", "Авторизация, предоставление данных об условиях депозитов, подача заявок")
+    
+    Container(depositPortal, "Сервис депозитов", "ASP.NET Core, MS SQL", "Обработка заявок, предоставление данных об условиях депозитов")
+    Container(rateService, "Сервис расчета ставок по депозитам", "ASP.NET Core, MS SQL", "Расчет депозитных ставок")
+
+    Container(kafka, "Apache Kafka", "Message Broker", "Асинхронная передача сообщений")
+    Container(smsGateway, "СМС-шлюз", "", "Отправка уведомлений")
+    
+    Container(abs, "АБС", "Delphi, Oracle, PL/SQL", "Ядро банковской системы")
+}
+
+
+Rel(client, ibank, "Авторизация и подача заявок", "HTTPS")
+Rel(newClient, website, "Подача заявок", "HTTPS")
+Rel(employee, abs, "Обработка заявок", "Desktop")
+
+Rel(website, depositPortal, "Запрос ставок и подача заявок", "REST API")
+Rel(ibank, depositPortal, "Запрос ставок и подача заявок", "REST API")
+
+Rel(depositPortal, rateService, "Запрос актуальных ставок депозитов", "REST API")
+Rel(depositPortal, kafka, "Отправка заявок", "Kafka Topic")
+Rel(depositPortal, smsGateway, "Запрос СМС-кода", "REST API")
+
+Rel(rateService, cbr, "Получение ставок ЦБ", "REST API")
+
+Rel(kafka, abs, "Заявки на обработку", "Database sync")
+Rel(abs, kafka, "Статусы заявок", "Kafka Topic")
+
+Rel(kafka, smsGateway, "Уведомления", "Event")
+Rel(smsGateway, smsService, "СМС-сообщения", "REST API")
+
+@enduml
