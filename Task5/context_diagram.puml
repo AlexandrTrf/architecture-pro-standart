@@ -1,0 +1,23 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Диаграмма контекста - Онлайн заявка на кредит
+
+Person(existing_client, "Существующий клиент", "Клиент банка")
+Person(new_client, "Новый клиент", "Потенциальный клиент")
+
+System(online_credit_system, "Система онлайн кредитования", "Обработка кредитных заявок через интернет")
+
+System_Ext(bki_system, "БКИ", "Предоставляет кредитные истории клиентов")
+System_Ext(cb_rates, "Банковский регулятор", "Ставка рефинансирования и регулятивные требования")
+System_Ext(sms_gateway, "SMS-шлюз", "Отправка уведомлений клиентам")
+
+Rel(existing_client, online_credit_system, "Просматривает предодобренные предложения, подает заявки", "HTTPS")
+Rel(new_client, online_credit_system, "Подает заявку на кредит с сайта", "HTTPS")
+
+Rel(online_credit_system, bki_system, "Запрашивает кредитные истории", "REST API/HTTPS")
+Rel(online_credit_system, cb_rates, "Получает актуальные ставки", "API")
+Rel(online_credit_system, sms_gateway, "Отправляет уведомления о статусе заявок", "API")
+
+@enduml

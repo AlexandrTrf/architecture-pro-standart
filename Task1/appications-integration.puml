@@ -1,0 +1,62 @@
+﻿@startuml applications-integration
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Схема интеграции приложений банка Стандарт
+
+Person(client, "Клиент", "Клиент банка. Подает заявки на депозиты и кредиты")
+Person(frontOfficeEmployee, "Сотрудник фронт-офиса", "Менеджер отделения, работает с клиентами")
+Person(backOfficeEmployee, "Сотрудник бэк-офиса", "Обрабатывает заявки, рассчитывает ставки в Excel")
+Person(callCenterEmployee, "Сотрудник колл-центра", "Принимает звонки, создает обращения в CRM")
+Person(creditEmployee, "Сотрудник кредитования", "Анализирует кредитные заявки в Кредитном конвейере")
+
+System(abs, "АБС", "Автоматизированная банковская система(Delphi/Oracle)\nСистема учета банковских операций")
+System(internetBank, "Интернет-банк", "Система для клиентов\n(ASP.NET MVC 4.5/MS SQL)\nПлатежи и текущие счета")
+System(website, "Сайт банка", "Информационный сайт\n(PHP/React)\nМаркетинговая информация")
+System(crm, "CRM система", "Система колл-центра\n(React/Java/PostgreSQL)\nОбращения клиентов,\n заявки на депозиты")
+
+System(creditConveyor, "Кредитный конвейер", "Обработка заявок на кредит\n(Camunda/Oracle)")
+System(scoringSystem, "Система скоринга", "Кредитный скоринг\n(Python/PostgreSQL)\nОценка кредитоспособности заявителя")
+
+System(smsGateway, "SMS-шлюз", "Шлюз для отправки SMS\nИнтеграция с сервисами SMS рассылок")
+
+System_Ext(creditBureau, "Бюро кредитных историй", "Предоставляет информацию о предыдущих кредитах заявителей")
+System_Ext(partnerCallCenter, "Партнёрский колл-центр", "Работа по готовым скриптам")
+System_Ext(smsService, "Сервис SMS рассылок", "Отправка СМС-сообщений в сеть телеком-операторов")
+
+Rel(client, frontOfficeEmployee, "Подает заявку на открытые депозита", "Личное обращение")
+Rel(client, callCenterEmployee, "С помощью звонка уточняет условия по вкладу", "Телефонный звонок")
+Rel(client, website, "Просматривает информацию о депозитах", "HTTPS")
+
+Rel(frontOfficeEmployee, abs, "Создает заявки на депозиты, консультирует клиентов", "Desktop клиент")
+Rel(frontOfficeEmployee, backOfficeEmployee, "Отправляет письма для расчета ставок", "Email")
+ 
+Rel(callCenterEmployee, crm, "Создает обращения клиентов", "Web интерфейс")
+Rel(crm, abs, "Передает обращения для обработки", "Интеграция")
+
+Rel(backOfficeEmployee, abs, "Обрабатывает заявки на депозиты", "Desktop клиент")
+Rel(backOfficeEmployee, frontOfficeEmployee, "Отправляет рассчитанные ставки", "Email")
+Rel(backOfficeEmployee, creditEmployee, "Запрашивает данные о кредитном риске для клиентов с повышенными ставками", "Email")
+
+Rel(client, frontOfficeEmployee, "Подает заявку на кредит в отделении", "Личное обращение")
+
+Rel(frontOfficeEmployee, abs, "Оформляет кредитные заявки", "Desktop клиент")
+
+Rel(abs, creditConveyor, "Передает заявки на кредит раз в день", "Database интеграция")
+Rel(creditConveyor, abs, "Возвращает решения по кредитам раз в день", "Database интеграция")
+
+Rel(creditEmployee, creditConveyor, "Анализирует кредитные заявки", "Web интерфейс")
+Rel(creditConveyor, scoringSystem, "Запрашивает скоринговую оценку", "REST API")
+
+Rel(scoringSystem, creditBureau, "Получает кредитные истории", "REST API онлайн")
+Rel(scoringSystem, abs, "Получает данные о клиентах  раз в сутки", "Database интеграция")
+
+Rel(abs, smsGateway, "Формирует запросы на отправку СМС-уведомления клиентам", "API")
+Rel(smsGateway, smsService, "Отправляет SMS в сеть операторов", "REST API")
+Rel(smsService, client, "СМС о статусе заявок", "SMS")
+
+Rel(callCenterEmployee, partnerCallCenter, "Координация работы", "Внешние каналы")
+
+Rel(website, internetBank, "Переход в интернет-банк", "Redirect")
+Rel(internetBank, abs, "Интеграция с основной системой", "Database")
+
+@enduml

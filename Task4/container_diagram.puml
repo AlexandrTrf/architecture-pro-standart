@@ -1,0 +1,70 @@
+@startuml container_diagram
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Container Diagram
+
+Person(client, "Клиент банка", "Человек, желающий узнать информацию по депозитам")
+Person(ccAgent, "Оператор колл-центра", "Сотрудник банка")
+Person(backOffice, "Менеджер бэк-офиса", "Работает с депозитами")
+
+System_Ext(partnerCC, "Партнерский колл-центр", "Внешняя CRM система")
+System_Ext(cbr, "Банковский регулятор", "ЦБ РФ")
+System_Ext(smsService, "Сервис SMS рассылок", "Отправка СМС")
+
+System_Boundary(bankSystems, "Банк Стандарт") {
+    
+    Container(webPortal, "Сервис депозитов", "ASP.NET Core", "Прием заявок на открытие депозитов, предоставление информации по условиям депозитов")
+    Container(internetBank, "Интернет-банк", "ASP.NET MVC", "Система интернет-банкинга (монолит)")
+    Container(webSite, "Сайт банка", "PHP + React", "Позволяет подавать заявки на открытие депозита")
+
+    Container(ratesService, "Сервис расчета ставок по депозитам", "ASP.NET Core", "REST API для получения условий депозитов, расчет условий")
+    ContainerDb(ratesDB, "База условий по депозитам", "MS SQL Server", "Хранение актуальных и исторических ставок по депозитам")
+    Container(sftpService, "SFTP-сервис", "Linux сервер", "Файловый обмен с партнерским кол-центром")
+    
+    Container(kafka, "Apache Kafka", "Message Broker", "Асинхронная передача сообщений")
+    Container(apiGateway, "API Gateway", "nginx", "Маршрутизация и балансировка API запросов")
+
+    Container(callCenterApp, "Веб-приложение колл-центра", "React.js", "Frontend для операторов кол-центра")
+    Container(callCenterAPI, "API колл-центра", "Java Spring Boot", "Backend система кол-центра")
+    ContainerDb(callCenterDB, "База данных колл-центра", "PostgreSQL", "CRM данные и история обращений")
+        
+    Container(absApp, "АБС Desktop", "Delphi", "Рабочее место сотрудника бэк-офиса")
+    Container(absCore, "Ядро АБС", "PL/SQL", "Бизнес-логика банковских операций")
+    ContainerDb(absDB, "База АБС", "Oracle", "Основная банковская база данных")
+
+    Container(smsGateway, "СМС-шлюз", "REST API", "Запросы на отправку SMS")
+
+}
+
+Rel(client, webSite, "Подает заявку на депозит", "HTTPS")
+Rel(client, internetBank, "Подает заявку на депозит", "HTTPS")
+Rel(ccAgent, callCenterApp, "Консультирует клиентов", "HTTPS")
+Rel(backOffice, absApp, "Обрабатывает заявки", "")
+
+Rel(webSite, webPortal, "Отправляет данные заявки", "REST API")
+Rel(internetBank, webPortal, "Отправляет данные заявки", "REST API")
+Rel(webPortal, ratesService, "Получает актуальные условия депозитов", "REST API")
+
+Rel(callCenterApp, callCenterAPI, "Получает актуальные условия депозитов", "REST API")
+Rel(callCenterAPI, apiGateway, "Запрашивает условия депозитов", "REST API")
+Rel(apiGateway, ratesService, "Проксирует запросы", "REST API")
+
+Rel(ratesService, ratesDB, "Сохраняет/читает ставки", "SQL")
+Rel(ratesService, cbr, "Получает ставки ЦБ", "HTTPS")
+Rel(ratesService, sftpService, "Формирует файл с данными по условиям депозитов", "File System")
+
+Rel(sftpService, partnerCC, "Предоставляет файл", "SFTP")
+
+Rel(webPortal, kafka, "Публикует заявки", "Kafka Producer")
+Rel(ratesService, kafka, "Публикует обновления условий по депозитам", "Kafka Producer")
+Rel(kafka, absCore, "Доставляет заявки", "Kafka Consumer")
+
+Rel(absApp, absCore, "Выполняет операции", "Oracle Client")
+Rel(absCore, absDB, "Управляет данными", "SQL")
+Rel(absCore, smsGateway, "Отправляет уведомления", "REST API")
+Rel(smsGateway, smsService, "Доставляет СМС", "SMPP")
+
+Rel(callCenterAPI, callCenterDB, "Управляет CRM данными", "SQL")
+
+@enduml
